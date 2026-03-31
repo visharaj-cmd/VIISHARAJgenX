@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIISHARAJgenX — AI Assistant</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#050505',
+        surface: '#121212',
+        card: '#0A0A0A',
+        'brand-blue': '#0091FF',
+        'brand-gold': '#FFC800',
+        'brand-cyan': '#00E5FF',
+        'txt-main': '#FFFFFF',
+        'txt-sub': '#A1A1AA',
+        'txt-dim': '#52525B',
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        display: ['Manrope', 'sans-serif'],
+        mono: ['Space Grotesk', 'monospace'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #050505; color: #FFFFFF; font-family: 'Inter', sans-serif; overflow: hidden; height: 100vh; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.4s ease-out forwards; }
+
+  @keyframes typingDot {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-4px); }
+  }
+  .typing-dot:nth-child(1) { animation: typingDot 1.4s infinite 0s; }
+  .typing-dot:nth-child(2) { animation: typingDot 1.4s infinite 0.2s; }
+  .typing-dot:nth-child(3) { animation: typingDot 1.4s infinite 0.4s; }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,145,255,0.15); }
+    50% { box-shadow: 0 0 40px rgba(0,145,255,0.3); }
+  }
+  .pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+
+  @keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+  .shimmer-text {
+    background: linear-gradient(90deg, #0091FF, #00E5FF, #FFC800, #0091FF);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 4s linear infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  .float-anim { animation: float 4s ease-in-out infinite; }
+
+  @keyframes rotateSlow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .rotate-slow { animation: rotateSlow 20s linear infinite; }
+
+  .msg-appear {
+    opacity: 0; transform: translateY(10px);
+    animation: fadeUp 0.35s ease-out forwards;
+  }
+
+  .sidebar-item:hover .sidebar-dot { opacity: 1; }
+  .sidebar-item.active .sidebar-dot { opacity: 1; background: #0091FF; }
+
+  textarea {
+    resize: none;
+    field-sizing: content;
+    max-height: 180px;
+  }
+
+  .code-block {
+    background: #0A0A0A;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Space Grotesk', monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    color: #A1A1AA;
+    margin: 8px 0;
+  }
+  .code-block .keyword { color: #0091FF; }
+  .code-block .string { color: #FFC800; }
+  .code-block .comment { color: #52525B; }
+
+  .suggestion-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .suggestion-card:hover {
+    background: rgba(0,145,255,0.06);
+    border-color: rgba(0,145,255,0.2);
+    transform: translateY(-2px);
+  }
+
+  @keyframes borderSpin {
+    to { --gradient-angle: 360deg; }
+  }
+  @property --gradient-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+  }
+  .glow-border {
+    position: relative;
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--gradient-angle), transparent, #0091FF 10%, #00E5FF 20%, #0091FF 30%, transparent 40%);
+    animation: borderSpin 3s linear infinite;
+    z-index: -1;
+  }
+  .glow-border::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background: #050505;
+    z-index: -1;
+  }
+
+  .model-badge {
+    background: linear-gradient(135deg, rgba(0,145,255,0.15), rgba(0,229,255,0.1));
+    border: 1px solid rgba(0,145,255,0.2);
+  }
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND EFFECTS -->
+<div class="fixed inset-0 pointer-events-none z-0">
+  <div class="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full bg-brand-blue/5 blur-[120px] rotate-slow"></div>
+  <div class="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-brand-cyan/5 blur-[100px] rotate-slow" style="animation-direction:reverse;"></div>
+  <div class="absolute top-[40%] left-[50%] w-[300px] h-[300px] rounded-full bg-brand-gold/3 blur-[80px]"></div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="relative z-10 flex h-screen">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-[280px] min-w-[280px] bg-surface/80 backdrop-blur-xl border-r border-white/5 flex flex-col transition-all duration-300 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:-translate-x-full" data-open="true">
+    
+    <!-- Sidebar Header -->
+    <div class="p-4 border-b border-white/5">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-blue to-brand-cyan flex items-center justify-center pulse-glow">
+          <span class="font-display font-bold text-sm text-white">V</span>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-[15px] tracking-tight shimmer-text">VIISHARAJgenX</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-[10px] text-txt-dim font-medium">Online • GPT-X Engine</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="newChat()" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/8 hover:bg-white/8 hover:border-white/12 transition-all duration-200 text-sm font-medium text-txt-sub hover:text-white">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        New Chat
+      </button>
+    </div>
+
+    <!-- Chat History -->
+    <div class="flex-1 overflow-y-auto p-3 space-y-1" id="chatHistory">
+      <p class="text-[10px] uppercase tracking-wider text-txt-dim font-semibold px-3 py-2">Today</p>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-white/5 space-y-2">
+      <div class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer group">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-brand-gold/20 to-brand-gold/5 flex items-center justify-center border border-brand-gold/20">
+          <i data-lucide="user" class="w-4 h-4 text-brand-gold"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium text-white truncate">User</p>
+          <p class="text-[11px] text-txt-dim">Free Plan</p>
+        </div>
+        <i data-lucide="settings" class="w-4 h-4 text-txt-dim group-hover:text-white transition-colors"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden max-md:block" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN CHAT AREA -->
+  <main class="flex-1 flex flex-col min-w-0">
+    
+    <!-- Top Bar -->
+    <header class="flex items-center justify-between px-4 md:px-6 py-3 border-b border-white/5 bg-bg/60 backdrop-blur-md">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="md:hidden w-9 h-9 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center hover:bg-white/8 transition-colors">
+          <i data-lucide="menu" class="w-4 h-4 text-txt-sub"></i>
+        </button>
+        <div class="model-badge px-3 py-1.5 rounded-full flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-brand-cyan animate-pulse"></span>
+          <span class="text-xs font-medium text-brand-cyan">VIISHARAJgenX</span>
+          <span class="text-[10px] text-txt-dim font-mono">v4.0</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleModelInfo()" class="w-9 h-9 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center hover:bg-white/8 transition-colors group" title="Model Info">
+          <i data-lucide="info" class="w-4 h-4 text-txt-dim group-hover:text-white transition-colors"></i>
+        </button>
+        <button onclick="exportChat()" class="w-9 h-9 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center hover:bg-white/8 transition-colors group" title="Export Chat">
+          <i data-lucide="download" class="w-4 h-4 text-txt-dim group-hover:text-white transition-colors"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Model Info Panel (hidden) -->
+    <div id="modelInfo" class="hidden bg-surface/90 backdrop-blur-xl border-b border-white/5 px-6 py-4 fade-up">
+      <div class="max-w-2xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-txt-dim mb-1">Model</p>
+          <p class="text-sm font-medium text-white">VIISHARAJgenX</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-txt-dim mb-1">Context Window</p>
+          <p class="text-sm font-medium text-white">128K tokens</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-txt-dim mb-1">Response Time</p>
+          <p class="text-sm font-medium text-emerald-400">~1.2s avg</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-txt-dim mb-1">Capabilities</p>
+          <p class="text-sm font-medium text-white">Code, Vision, Web</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div class="flex-1 overflow-y-auto" id="messagesContainer">
+      <div class="max-w-3xl mx-auto px-4 md:px-6 py-6" id="messagesArea">
+        
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="flex flex-col items-center justify-center min-h-[60vh] text-center fade-up">
+          <!-- Logo -->
+          <div class="relative mb-8">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-blue via-brand-cyan to-brand-gold flex items-center justify-center float-anim pulse-glow">
+              <span class="font-display font-bold text-3xl text-white">V</span>
+            </div>
+            <div class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-brand-gold flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-3 h-3 text-black"></i>
+            </div>
+          </div>
+
+          <h2 class="font-display text-3xl md:text-4xl font-bold tracking-tight mb-3">
+            <span class="shimmer-text">VIISHARAJgenX</span>
+          </h2>
+          <p class="text-txt-sub text-base md:text-lg max-w-md mb-10 leading-relaxed">
+            Your next-gen AI assistant. Ask anything — code, create, analyze, or just chat.
+          </p>
+
+          <!-- Suggestion Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg">
+            <div class="suggestion-card text-left" onclick="useSuggestion('Write a Python function to find all prime numbers up to N using the Sieve of Eratosthenes')">
+              <div class="flex items-center gap-2 mb-1.5">
+                <i data-lucide="code-2" class="w-4 h-4 text-brand-blue"></i>
+                <span class="text-xs font-semibold text-brand-blue">Code</span>
+              </div>
+              <p class="text-sm text-txt-sub leading-snug">Write a Python sieve of Eratosthenes function</p>
+            </div>
+            <div class="suggestion-card text-left" onclick="useSuggestion('Explain quantum computing in simple terms that a 10-year-old could understand')">
+              <div class="flex items-center gap-2 mb-1.5">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-brand-gold"></i>
+                <span class="text-xs font-semibold text-brand-gold">Explain</span>
+              </div>
+              <p class="text-sm text-txt-sub leading-snug">Quantum computing for a 10-year-old</p>
+            </div>
+            <div class="suggestion-card text-left" onclick="useSuggestion('Create a responsive landing page hero section with modern glassmorphism design using HTML and Tailwind CSS')">
+              <div class="flex items-center gap-2 mb-1.5">
+                <i data-lucide="palette" class="w-4 h-4 text-brand-cyan"></i>
+                <span class="text-xs font-semibold text-brand-cyan">Design</span>
+              </div>
+              <p class="text-sm text-txt-sub leading-snug">Glassmorphism landing page hero section</p>
+            </div>
+            <div class="suggestion-card text-left" onclick="useSuggestion('Compare React, Vue, and Svelte — which one should I learn in 2025 and why?')">
+              <div class="flex items-center gap-2 mb-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+                <span class="text-xs font-semibold text-emerald-400">Compare</span>
+              </div>
+              <p class="text-sm text-txt-sub leading-snug">React vs Vue vs Svelte in 2025</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="border-t border-white/5 bg-bg/80 backdrop-blur-md px-4 md:px-6 py-4">
+      <div class="max-w-3xl mx-auto">
+        <div class="relative glow-border">
+          <div class="relative flex items-end bg-card rounded-full border border-white/8 focus-within:border-brand-blue/30 transition-colors">
+            <button class="p-3 pl-4 text-txt-dim hover:text-white transition-colors self-end mb-0.5" title="Attach file">
+              <i data-lucide="paperclip" class="w-5 h-5"></i>
+            </button>
+            <textarea 
+              id="chatInput" 
+              rows="1" 
+              placeholder="Ask VIISHARAJgenX anything..." 
+              class="flex-1 bg-transparent text-white text-[15px] placeholder:text-txt-dim py-3.5 px-1 focus:outline-none leading-relaxed"
+              onkeydown="handleKeyDown(event)"
+            ></textarea>
+            <button 
+              id="sendBtn"
+              onclick="sendMessage()" 
+              class="p-2.5 mr-2 mb-1.5 w-10 h-10 rounded-full bg-brand-blue flex items-center justify-center hover:bg-brand-blue/80 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed self-end"
+              disabled
+            >
+              <i data-lucide="arrow-up" class="w-5 h-5 text-white"></i>
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-txt-dim text-center mt-3">
+          VIISHARAJgenX can make mistakes. Consider checking important information.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-6 right-6 z-[100] bg-surface border border-white/10 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-2xl translate-x-[120%] transition-transform duration-300">
+  <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+  <span id="toastMsg" class="text-sm text-white font-medium">Chat exported!</span>
+</div>
+
+<script>
+// ========== STATE ==========
+let conversations = [];
+let currentConvId = null;
+let isGenerating = false;
+let msgCount = 0;
+
+// ========== SIMULATED AI RESPONSES ==========
+const responses = {
+  'prime': `Here's an efficient implementation of the **Sieve of Eratosthenes** in Python:
+
+<div class="code-block"><span class="keyword">def</span> sieve_of_eratosthenes(n):
+    <span class="string">"""Find all prime numbers up to n."""</span>
+    <span class="keyword">if</span> n < 2:
+        <span class="keyword">return</span> []
+    
+    is_prime = [<span class="keyword">True</span>] * (n + 1)
+    is_prime[0] = is_prime[1] = <span class="keyword">False</span>
+    
+    <span class="keyword">for</span> i <span class="keyword">in</span> range(2, <span class="keyword">int</span>(n**0.5) + 1):
+        <span class="keyword">if</span> is_prime[i]:
+            <span class="keyword">for</span> j <span class="keyword">in</span> range(i*i, n + 1, i):
+                is_prime[j] = <span class="keyword">False</span>
+    
+    <span class="keyword">return</span> [i <span class="keyword">for</span> i <span class="keyword">in</span> range(2, n + 1) <span class="keyword">if</span> is_prime[i]]
+
+<span class="comment"># Example usage</span>
+primes = sieve_of_eratosthenes(100)
+print(f<span class="string">"Primes up to 100: {primes}"</span>)
+<span class="comment"># Output: [2, 3, 5, 7, 11, 13, ..., 97]</span></div>
+
+**How it works:**
+1. Create a boolean array of size n+1, initially all \`True\`
+2. Start from 2, mark all multiples of each prime as \`False\`
+3. Optimization: only check up to √n, and start marking from i²
+4. Remaining \`True\` values are primes
+
+**Time Complexity:** O(n log log n) — nearly linear!
+**Space Complexity:** O(n)
+
+This is one of the most efficient algorithms for finding all primes up to a given limit. 🚀`,
+
+  'quantum': `Imagine you have a **magical coin** 🪙
+
+**Regular computer (classical):** You flip a coin and it's either heads OR tails. That's it. One answer at a time.
+
+**Quantum computer:** You flip a coin and while it's **spinning in the air**, it's BOTH heads AND tails at the same time! This is called **superposition**.
+
+Now here's where it gets really cool 👇
+
+**The Maze Analogy:**
+- A regular computer solves a maze by trying one path at a time. Dead end? Go back, try another.
+- A quantum computer? It tries **ALL paths simultaneously** — like having millions of clones of yourself exploring every possible route at once!
+
+**Key concepts simply:**
+- 🔮 **Superposition** = being in multiple states at once (spinning coin)
+- 🔗 **Entanglement** = two coins that always land on the same side, even if they're on opposite sides of the universe. Spooky, right?
+- 📏 **Measurement** = the moment you look at the coin, it "decides" to be heads or tails
+
+**Why it matters:** Problems that would take regular computers millions of years (like breaking codes or simulating molecules for new medicines) could take quantum computers just minutes!
+
+We're still in the early days — like the 1950s of regular computers — but the future is wild! 🌌`,
+
+  'glassmorphism': `Here's a stunning glassmorphism hero section:
+
+<div class="code-block"><span class="comment">&lt;!-- Glassmorphism Hero Section --&gt;</span>
+<span class="keyword">&lt;section</span> class=<span class="string">"relative min-h-screen flex items-center 
+  justify-center overflow-hidden"</span><span class="keyword">&gt;</span>
+  
+  <span class="comment">&lt;!-- Animated Background --&gt;</span>
+  <span class="keyword">&lt;div</span> class=<span class="string">"absolute inset-0 bg-gradient-to-br 
+    from-purple-600 via-blue-500 to-cyan-400"</span><span class="keyword">&gt;&lt;/div&gt;</span>
+  <span class="keyword">&lt;div</span> class=<span class="string">"absolute w-96 h-96 bg-pink-500/30 
+    rounded-full blur-3xl to
